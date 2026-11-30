@@ -14,7 +14,7 @@ export default async function TermsPage() {
         <li>
           Tieto obchodné podmienky upravujú objednávanie štiav VITAPRO cez objednávkový portál na tejto webovej
           stránke. Prevádzkovateľom portálu a predávajúcim je <strong>{COMPANY.name}</strong>, so sídlom {COMPANY.street},{' '}
-          {COMPANY.city}, IČO {COMPANY.ico}, DIČ {COMPANY.dic}, zapísaná v {COMPANY.register} (ďalej „predávajúci“).
+          {COMPANY.city}, IČO {COMPANY.ico}, DIČ {COMPANY.dic}, IČ DPH {COMPANY.icDph}, zapísaná v {COMPANY.register} (ďalej „predávajúci“).
         </li>
         <li>
           Portál je určený výhradne podnikateľom a právnickým osobám, ktoré sú obchodnými partnermi predávajúceho

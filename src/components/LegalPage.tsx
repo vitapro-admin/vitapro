@@ -1,6 +1,6 @@
 import { PageShell } from '@/components/PageShell'
 
-// Kostra právnej stránky. Znenie je návrh na schválenie AQUA PRO EUROPE, a.s.
+// Kostra právnej stránky. Znenie schválila AQUA PRO EUROPE, a.s. (30. 11. 2026).
 export function LegalPage({ title, updated, children }: { title: string; updated?: string; children?: React.ReactNode }) {
   return (
     <PageShell eyebrow="Právne informácie" title={title} width="wide" intro={updated ? `Účinné od ${updated}` : undefined}>

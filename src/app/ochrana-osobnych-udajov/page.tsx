@@ -16,7 +16,7 @@ export default async function PrivacyPage() {
 
       <h2>1. Prevádzkovateľ</h2>
       <p>
-        <strong>{COMPANY.name}</strong>, {COMPANY.street}, {COMPANY.city}, IČO {COMPANY.ico}, zapísaná v {COMPANY.register}.
+        <strong>{COMPANY.name}</strong>, {COMPANY.street}, {COMPANY.city}, IČO {COMPANY.ico}, DIČ {COMPANY.dic}, IČ DPH {COMPANY.icDph}, zapísaná v {COMPANY.register}.
         <br />
         Kontakt vo veciach osobných údajov: <a href={`mailto:${settings.sales_email}`}>{settings.sales_email}</a>
         {settings.sales_phone ? `, tel. ${settings.sales_phone}` : ''}.

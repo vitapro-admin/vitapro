@@ -38,7 +38,7 @@ Priebežný záznam dohôd s klientom (AQUA PRO EUROPE, a.s.).
 - AQUA PRO: pravidlo v pošte, aby emaily z @vita-pro.sk nešli do spamu (iCloud ich pri novej doméne označil).
 
 ## Právne texty
-- VOP, ochrana osobných údajov a cookies: návrh (29. 10. 2026) – na schválenie AQUA PRO, ideálne s právnikom.
-  Overiť IČ DPH, región Supabase a dátum účinnosti.
+- VOP, ochrana osobných údajov a cookies: **schválené** (30. 11. 2026) bez zmien, doplnené IČ DPH SK2120511745.
+  Dátum účinnosti ostáva 1. 11. 2026 (rozhodnutie klienta).
 
 ## Neskôr
