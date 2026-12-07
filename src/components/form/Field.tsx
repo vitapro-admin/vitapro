@@ -1,4 +1,5 @@
 import type { InputHTMLAttributes } from 'react'
+import { PasswordInput } from './PasswordInput'
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   label: string
@@ -16,7 +17,11 @@ export function Field({ label, name, error, hint, className, ...input }: Props) 
         {label}
         {input.required && <span className="text-ink-mute"> *</span>}
       </label>
-      <input id={id} name={name} className="field" aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...input} />
+      {input.type === 'password' ? (
+        <PasswordInput id={id} name={name} className="field" aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...input} />
+      ) : (
+        <input id={id} name={name} className="field" aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...input} />
+      )}
       {error ? (
         <p id={`${id}-err`} className="mt-1.5 text-sm text-danger">
           {error}
