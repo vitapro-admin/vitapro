@@ -118,15 +118,7 @@ export function CheckoutForm({
                   </p>
                   {p.status !== 'active' && <p className="mt-1 text-xs font-medium text-danger">Momentálne nedostupné – odstráňte</p>}
                 </div>
-                <input
-                  type="number"
-                  min={0}
-                  inputMode="numeric"
-                  aria-label={`Počet kusov – ${p.name}`}
-                  value={quantity}
-                  onChange={(e) => setQuantity(p.id, Number(e.target.value))}
-                  className="field !w-20 text-center tabular-nums"
-                />
+                <QuantityInput label={`Počet kusov – ${p.name}`} quantity={quantity} onCommit={(q) => setQuantity(p.id, q)} />
                 <button type="button" onClick={() => setQuantity(p.id, 0)} aria-label={`Odstrániť ${p.name}`} className="px-1 text-xl text-ink-mute hover:text-danger">
                   ×
                 </button>
@@ -268,5 +260,36 @@ export function CheckoutForm({
         </div>
       </aside>
     </form>
+  )
+}
+
+/**
+ * Prepisovateľný počet kusov v rekapitulácii. Kým zákazník číslo prepisuje
+ * (pole je na chvíľu prázdne alebo 0), položka nezmizne – uloží sa až kladné
+ * číslo a po opustení poľa sa prázdna hodnota vráti na pôvodnú. Odstraňuje sa ×.
+ */
+export function QuantityInput({ label, quantity, onCommit }: { label: string; quantity: number; onCommit: (q: number) => void }) {
+  const [draft, setDraft] = useState(String(quantity))
+  const [editing, setEditing] = useState(false)
+  const shown = editing ? draft : String(quantity)
+  return (
+    <input
+      type="number"
+      min={1}
+      inputMode="numeric"
+      aria-label={label}
+      value={shown}
+      onFocus={() => {
+        setDraft(String(quantity))
+        setEditing(true)
+      }}
+      onChange={(e) => {
+        setDraft(e.target.value)
+        const n = Math.floor(Number(e.target.value))
+        if (e.target.value !== '' && n > 0) onCommit(n)
+      }}
+      onBlur={() => setEditing(false)}
+      className="field !w-20 text-center tabular-nums"
+    />
   )
 }
