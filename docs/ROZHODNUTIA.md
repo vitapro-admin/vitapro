@@ -27,7 +27,19 @@ Priebežný záznam dohôd s klientom (AQUA PRO EUROPE, a.s.).
 - **Bez požadovaného termínu dodania** (29. 10. 2026): šťavy sa dovážajú s najbližšou dodávkou
   pramenitej vody AQUA PRO; po objednávke sa zobrazí táto informácia.
 
-## Pri spustení (checklist)
+## Ostrá prevádzka (7. 12. 2026)
+- Spustené: `ALLOW_INDEXING=true`, testovacie dáta zmazané (ponechané účty cupkova@aquapro.sk, ivonamaniakova@gmail.com).
+- Adresy zadáva zákazník; účet aktivuje admin AQUA PRO/VITAPRO (import z ActiWhere neskôr).
+- **Ceny** (17. 12. 2026): 1,90 € / ks bez DPH, DPH 5 % (overiť u účtovníčky), len pre schválených
+  klientov; tabuľka `product_prices` bez verejného prístupu (migrácia 0006). Vratná prepravka – poplatok 20 €.
+
+## Po spustení ešte otvorené
+- Vercel Pro + Supabase Pro (bez nich: komerčné použitie na Hobby, žiadne zálohy dát).
+- Websupport: doménový kôš *@vita-pro.sk → hotline@aquapro.sk (Server error, rieši podpora).
+- AQUA PRO: pravidlo „@vita-pro.sk nikdy do spamu“; druhý admin.
+- Zrušiť starý Vercel projekt (peterivan78); repozitár súkromný po Vercel Pro.
+
+## Pri spustení (checklist – hotové)
 - **Zapnúť indexovanie a vypnúť pásik „Testovacia prevádzka“:** vo Verceli nastaviť `ALLOW_INDEXING=true` (Config, Production) a nasadiť znova.
 - Prejsť na Vercel Pro (komerčné použitie) a Supabase Pro (zálohy).
 - Po prechode na Vercel Pro prepnúť repozitár na súkromný (Hobby nasadzuje zo súkromného repozitára len commity vlastníka).
