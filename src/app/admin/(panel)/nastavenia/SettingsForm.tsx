@@ -46,6 +46,15 @@ export function SettingsForm({ settings: s }: { settings: Settings }) {
       </fieldset>
 
       <fieldset className="space-y-3">
+        <legend className="eyebrow mb-5 text-ink-mute">Ceny</legend>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="DPH (%)" name="vat_rate" inputMode="decimal" required defaultValue={String(s.vat_rate).replace('.', ',')} error={e.vat_rate} hint="Pripočíta sa k cenám bez DPH." />
+          <Field label="Poplatok za stratenú / poškodenú prepravku (€)" name="crate_fee" inputMode="decimal" required defaultValue={String(s.crate_fee).replace('.', ',')} error={e.crate_fee} />
+        </div>
+        <p className="text-xs text-ink-mute">Ceny jednotlivých štiav nastavíte v Produktoch.</p>
+      </fieldset>
+
+      <fieldset className="space-y-5">
         <legend className="eyebrow mb-5 text-ink-mute">Zrušenie objednávky zákazníkom</legend>
         <Field
           label="Lehota na zrušenie (minúty od odoslania)"

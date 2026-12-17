@@ -5,6 +5,7 @@ import { endStandingAdminAction, setOrderStatusAction } from '@/app/admin/action
 import { AdminTitle } from '@/components/admin/ui'
 import { formatDateSk, formatDateTimeSk } from '@/lib/email/templates'
 import { buildOrderPayload } from '@/lib/orders/orderPayload'
+import { formatEur, formatRate, lineNet } from '@/lib/pricing'
 import { getSettings } from '@/lib/settings'
 import { createServiceClient } from '@/lib/supabase/server'
 import { ORDER_STATUS_LABEL, RECURRENCE_LABEL, isActiveStanding, type OrderItemRow, type OrderRow, type OrderStatus } from '@/lib/types'
@@ -47,6 +48,7 @@ export default async function AdminOrderDetailPage({ params }: PageProps<'/admin
       crate: { sku: settings.crate_sku, name: settings.crate_erp_name },
       recurrence: order.recurrence,
       replacesOrderNumber: replaced?.order_number ?? null,
+      vatRate: order.vat_rate,
     }),
     null,
     2,
@@ -131,6 +133,9 @@ export default async function AdminOrderDetailPage({ params }: PageProps<'/admin
                     <span className="ml-2 font-mono text-xs text-ink-mute">{i.sku}</span>
                   </td>
                   <td className="py-2.5 text-right tabular-nums">{i.quantity} ks</td>
+                  <td className="py-2.5 pl-4 text-right tabular-nums text-ink-soft">
+                    {i.unit_price_net != null ? formatEur(lineNet({ quantity: i.quantity, unit_price_net: Number(i.unit_price_net) })) : ''}
+                  </td>
                 </tr>
               ))}
               <tr className="font-medium">
@@ -138,7 +143,24 @@ export default async function AdminOrderDetailPage({ params }: PageProps<'/admin
                 <td className="py-3 text-right tabular-nums">
                   {order.total_units} ks · {order.crates} × {order.crate_size}
                 </td>
+                <td />
               </tr>
+              {order.total_gross != null && (
+                <>
+                  <tr className="text-ink-soft">
+                    <td className="py-1" colSpan={2}>Spolu bez DPH</td>
+                    <td className="py-1 text-right tabular-nums">{formatEur(Number(order.total_net))}</td>
+                  </tr>
+                  <tr className="text-ink-soft">
+                    <td className="py-1" colSpan={2}>DPH {formatRate(Number(order.vat_rate))}</td>
+                    <td className="py-1 text-right tabular-nums">{formatEur(Number(order.total_vat))}</td>
+                  </tr>
+                  <tr className="font-medium">
+                    <td className="py-1" colSpan={2}>Spolu s DPH</td>
+                    <td className="py-1 text-right tabular-nums">{formatEur(Number(order.total_gross))}</td>
+                  </tr>
+                </>
+              )}
             </tbody>
           </table>
           <dl className="mt-6 grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">

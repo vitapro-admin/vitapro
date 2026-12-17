@@ -8,6 +8,7 @@ import { CrateFill } from '@/components/cart/CrateFill'
 import { FormError } from '@/components/form/Field'
 import { SubmitButton } from '@/components/form/SubmitButton'
 import { cratesLabel, currentCrateSlots, summarizeCrates, unitsLabel } from '@/lib/crates'
+import { formatEur, formatRate, lineNet, priceTotals } from '@/lib/pricing'
 import { readStandingChange, writeStandingChange } from '@/lib/standingChange'
 import { RECURRENCE_LABEL, type Address, type Product, type Recurrence } from '@/lib/types'
 import { submitOrderAction, type OrderFormState } from './actions'
@@ -19,11 +20,13 @@ export function CheckoutForm({
   addresses,
   crateSize,
   activeStanding,
+  pricing,
 }: {
   products: Product[]
   addresses: Address[]
   crateSize: number
   activeStanding: ActiveStanding[]
+  pricing: { prices: Record<string, number>; vatRate: number; crateFee: number }
 }) {
   const { cart, setQuantity, hydrated } = useCart()
   const [state, action] = useActionState<OrderFormState, FormData>(submitOrderAction, {})
@@ -60,6 +63,11 @@ export function CheckoutForm({
     [products, cart],
   )
   const units = lines.reduce((s, l) => s + l.quantity, 0)
+  // Ceny len na zobrazenie – záväzný výpočet robí server pri odoslaní.
+  const priced = lines.every((l) => pricing.prices[l.product.id] !== undefined)
+  const totals = priced
+    ? priceTotals(lines.map((l) => ({ quantity: l.quantity, unit_price_net: pricing.prices[l.product.id] })), pricing.vatRate)
+    : null
   const summary = summarizeCrates(units, crateSize)
   const crate = currentCrateSlots(
     lines.map((l) => ({ key: l.product.id, color: l.product.accent_color, quantity: l.quantity })),
@@ -115,10 +123,16 @@ export function CheckoutForm({
                   <p className="font-display text-lg italic">{p.name}</p>
                   <p className="text-xs text-ink-mute">
                     {p.sku} · {p.volume}
+                    {pricing.prices[p.id] !== undefined && ` · ${formatEur(pricing.prices[p.id])} / ks bez DPH`}
                   </p>
                   {p.status !== 'active' && <p className="mt-1 text-xs font-medium text-danger">Momentálne nedostupné – odstráňte</p>}
                 </div>
                 <QuantityInput label={`Počet kusov – ${p.name}`} quantity={quantity} onCommit={(q) => setQuantity(p.id, q)} />
+                {pricing.prices[p.id] !== undefined && (
+                  <span className="hidden w-20 text-right text-sm tabular-nums sm:block">
+                    {formatEur(lineNet({ quantity, unit_price_net: pricing.prices[p.id] }))}
+                  </span>
+                )}
                 <button type="button" onClick={() => setQuantity(p.id, 0)} aria-label={`Odstrániť ${p.name}`} className="px-1 text-xl text-ink-mute hover:text-danger">
                   ×
                 </button>
@@ -234,6 +248,25 @@ export function CheckoutForm({
               {crate.completedCrates > 0 && summary.remainder > 0 && ' + rozpracovaná'}
             </p>
           </div>
+          {totals && (
+            <dl className="mt-5 space-y-1 border-t border-line pt-4 text-sm tabular-nums">
+              <div className="flex justify-between">
+                <dt className="text-ink-mute">Spolu bez DPH</dt>
+                <dd>{formatEur(totals.total_net)}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-ink-mute">DPH {formatRate(totals.vat_rate)}</dt>
+                <dd>{formatEur(totals.total_vat)}</dd>
+              </div>
+              <div className="flex justify-between text-base font-medium">
+                <dt>Spolu s DPH</dt>
+                <dd>{formatEur(totals.total_gross)}</dd>
+              </div>
+            </dl>
+          )}
+          <p className="mt-3 text-xs leading-relaxed text-ink-mute">
+            Prepravka je vratná. V prípade straty alebo poškodenia bude účtovaný poplatok {formatEur(pricing.crateFee)}.
+          </p>
           {!summary.isValid && (
             <p className="mt-5 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
               Doplňte ešte {unitsLabel(summary.missing)}, aby boli prepravky plné.
@@ -254,7 +287,7 @@ export function CheckoutForm({
               <Link href="/obchodne-podmienky" className="underline">
                 obchodných podmienok
               </Link>
-              . Ceny a fakturácia podľa vašej zmluvy s AQUA PRO EUROPE, a.s.
+              . Platia ceny v čase odoslania objednávky.
             </p>
           </div>
         </div>

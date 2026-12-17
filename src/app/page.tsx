@@ -4,11 +4,13 @@ import { OrderBar } from '@/components/cart/OrderBar'
 import { ProductGrid } from '@/components/catalog/ProductGrid'
 import { canOrder, getViewer } from '@/lib/auth'
 import { getVisibleProducts } from '@/lib/catalog/getProducts'
-import { getSettings } from '@/lib/settings'
+import { getProductPrices, getSettings } from '@/lib/settings'
 
 export default async function HomePage() {
   const [viewer, products, settings] = await Promise.all([getViewer(), getVisibleProducts(), getSettings()])
   const ordering = canOrder(viewer)
+  // Ceny len pre schváleného klienta – inak sa na server ani nenačítajú.
+  const prices = ordering ? await getProductPrices() : null
 
   return (
     <main>
@@ -29,7 +31,11 @@ export default async function HomePage() {
                 : `Objednávať môžu registrovaní obchodní partneri AQUA PRO EUROPE. Balenie: prepravka ${settings.crate_size} ks, chute sa dajú kombinovať.`}
             </p>
           </div>
-          <ProductGrid products={products} crateSize={settings.crate_size} />
+          <ProductGrid
+            products={products}
+            crateSize={settings.crate_size}
+            pricing={prices ? { prices, vatRate: settings.vat_rate } : undefined}
+          />
         </div>
       </section>
 

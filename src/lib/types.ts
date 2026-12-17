@@ -73,6 +73,10 @@ export type Settings = {
   cancel_window_minutes: number
   crate_sku: string
   crate_erp_name: string
+  /** Sadzba DPH v % (migrácia 0006). */
+  vat_rate: number
+  /** Poplatok za stratenú/poškodenú vratnú prepravku, € (migrácia 0006). */
+  crate_fee: number
 }
 
 export type OrderRow = {
@@ -95,6 +99,11 @@ export type OrderRow = {
   recurrence: Recurrence | null
   replaces_order_id: string | null
   standing_ended_at: string | null
+  /** Ceny v čase objednávky (migrácia 0006); null pri starších objednávkach. */
+  vat_rate: number | null
+  total_net: number | null
+  total_vat: number | null
+  total_gross: number | null
   created_at: string
 }
 
@@ -106,6 +115,7 @@ export type OrderItemRow = {
   sku: string
   name: string
   quantity: number
+  unit_price_net: number | null
 }
 
 export type OrderCustomer = {

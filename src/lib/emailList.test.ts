@@ -9,6 +9,8 @@ const base = {
   crate_sku: '',
   crate_erp_name: '',
   cancel_window_minutes: 120,
+  vat_rate: '5',
+  crate_fee: '20',
 }
 
 describe('notification email lists', () => {

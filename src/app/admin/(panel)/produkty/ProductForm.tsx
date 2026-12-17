@@ -16,7 +16,7 @@ function slugify(value: string): string {
     .replace(/^-|-$/g, '')
 }
 
-export function ProductForm({ product }: { product?: Product }) {
+export function ProductForm({ product, price }: { product?: Product; price?: number | null }) {
   const [state, action] = useActionState<AdminFormState, FormData>(saveProductAction, {})
   const [slug, setSlug] = useState(product?.slug ?? '')
   const [slugTouched, setSlugTouched] = useState(Boolean(product))
@@ -88,6 +88,14 @@ export function ProductForm({ product }: { product?: Product }) {
             ))}
           </select>
         </div>
+        <Field
+          label="Cena bez DPH (€ / ks)"
+          name="price_net"
+          inputMode="decimal"
+          defaultValue={price != null ? String(price).replace('.', ',') : ''}
+          error={e.price_net}
+          hint="Vidia ju len schválení klienti. Prázdne = bez ceny."
+        />
         <div className="grid grid-cols-[1fr_auto] items-end gap-3">
           <Field label="Farba (z etikety)" name="accent_color" value={color} onChange={(ev) => setColor(ev.target.value)} error={e.accent_color} />
           <input type="color" aria-label="Výber farby" value={/^#[0-9a-f]{6}$/i.test(color) ? color : '#000000'} onChange={(ev) => setColor(ev.target.value)} className="h-11 w-14 cursor-pointer rounded border border-line" />

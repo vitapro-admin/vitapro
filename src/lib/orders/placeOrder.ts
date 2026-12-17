@@ -6,7 +6,7 @@ import { sendEmail } from '@/lib/email/send'
 import { createCancelToken } from '@/lib/orders/cancelToken'
 import { cancelDeadline } from '@/lib/orders/cancelWindow'
 import { buildOrderPayload, type OrderPayload } from '@/lib/orders/orderPayload'
-import { getSettings } from '@/lib/settings'
+import { getProductPrices, getSettings } from '@/lib/settings'
 import { siteUrl } from '@/lib/site'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { Address, OrderCustomer, OrderDeliveryAddress, OrderItemRow, OrderRow, Product, Profile, Recurrence } from '@/lib/types'
@@ -52,6 +52,7 @@ export async function placeOrder(profile: Profile, input: PlaceOrderInput) {
     throw new OrderError('Príliš veľa objednávok za krátky čas. Skúste to o chvíľu.')
   }
 
+  const prices = await getProductPrices()
   const { data: products, error: productsError } = await db
     .from('products')
     .select('*')
@@ -106,7 +107,15 @@ export async function placeOrder(profile: Profile, input: PlaceOrderInput) {
   const items = [...merged.entries()]
     .map(([id, quantity]) => ({ product: byId.get(id)!, quantity }))
     .sort((a, b) => a.product.sort_order - b.product.sort_order)
-    .map(({ product, quantity }) => ({ product_id: product.id, sku: product.sku, name: product.erp_name || product.name, quantity }))
+    .map(({ product, quantity }) => ({
+      product_id: product.id,
+      sku: product.sku,
+      name: product.erp_name || product.name,
+      quantity,
+      unit_price_net: prices[product.id] ?? null,
+    }))
+  // Ceny sa ukladajú len ak ich majú všetky položky (inak objednávka bez cien).
+  const vatRate = items.every((i) => i.unit_price_net !== null) ? settings.vat_rate : null
 
   if (input.replacesOrderId && !input.recurrence) {
     throw new OrderError('Pri zmene pravidelnej dodávky zvoľte interval.')
@@ -156,7 +165,13 @@ export async function placeOrder(profile: Profile, input: PlaceOrderInput) {
     crate: { sku: settings.crate_sku, name: settings.crate_erp_name },
     recurrence: input.recurrence,
     replacesOrderNumber,
+    vatRate,
   })
+  if (payload.pricing) {
+    const { vat_rate, total_net, total_vat, total_gross } = payload.pricing
+    const { error: pricingError } = await db.from('orders').update({ vat_rate, total_net, total_vat, total_gross }).eq('id', created.order_id)
+    if (pricingError) console.error('[order] totals not stored', pricingError)
+  }
 
   // Objednávka je uložená – zlyhanie emailu ju nesmie zrušiť. Stav odoslania
   // sa uloží a admin vidí (a môže zopakovať), ktoré emaily neodišli.
@@ -182,7 +197,7 @@ async function sendOrderEmails(orderId: string, payload: OrderPayload, which: 'i
             },
           ],
         }),
-    which === 'internal' ? null : sendCustomerConfirmation(orderId, payload, settings.sales_email, settings.cancel_window_minutes),
+    which === 'internal' ? null : sendCustomerConfirmation(orderId, payload, settings.sales_email, settings.cancel_window_minutes, settings.crate_fee),
   ])
   const now = new Date().toISOString()
   const update: Record<string, string> = {}
@@ -194,7 +209,7 @@ async function sendOrderEmails(orderId: string, payload: OrderPayload, which: 'i
 
 // Každé odoslanie potvrdenia vytvorí nový odkaz na zrušenie (v DB je len
 // odtlačok, takže starý odkaz sa tým zneplatní).
-async function sendCustomerConfirmation(orderId: string, payload: OrderPayload, salesEmail: string, windowMinutes: number) {
+async function sendCustomerConfirmation(orderId: string, payload: OrderPayload, salesEmail: string, windowMinutes: number, crateFee: number) {
   // Po uplynutí lehoty (napr. pri opätovnom odoslaní z adminu) odkaz nepridávame.
   let cancel: CancelLink | undefined
   const deadline = cancelDeadline(payload.created_at, windowMinutes)
@@ -204,7 +219,7 @@ async function sendCustomerConfirmation(orderId: string, payload: OrderPayload, 
     if (error) console.error('[order] cancel token not stored', error)
     else cancel = { url: siteUrl(`/objednavka/zrusit?t=${token}`), deadline: deadline.toISOString() }
   }
-  return sendEmail({ to: payload.customer.email, replyTo: salesEmail, ...customerConfirmationEmail(payload, cancel) })
+  return sendEmail({ to: payload.customer.email, replyTo: salesEmail, ...customerConfirmationEmail(payload, cancel, crateFee) })
 }
 
 /** Opätovné odoslanie emailov k uloženej objednávke (z adminu). */
@@ -228,6 +243,7 @@ export async function resendOrderEmails(orderId: string, which: 'internal' | 'cu
     crate: { sku: settings.crate_sku, name: settings.crate_erp_name },
     recurrence: order.recurrence,
     replacesOrderNumber: replaced?.order_number ?? null,
+    vatRate: order.vat_rate,
   })
   return sendOrderEmails(orderId, payload, which)
 }

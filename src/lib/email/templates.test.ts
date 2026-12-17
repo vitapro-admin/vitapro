@@ -175,3 +175,29 @@ describe('standing orders', () => {
     expect(email.text).toContain('Zastavte opakované dodávky v ActiWhere')
   })
 })
+
+describe('prices in emails', () => {
+  const priced = buildOrderPayload({
+    ...payloadInput,
+    items: [
+      { sku: '80000219', name: 'Cvikla', quantity: 12, unit_price_net: 1.9 },
+      { sku: '80000220', name: 'Dulienka', quantity: 12, unit_price_net: 1.9 },
+    ],
+    vatRate: 5,
+  })
+
+  it('adds line prices and VAT totals', () => {
+    expect(priced.pricing).toEqual({ currency: 'EUR', vat_rate: 5, total_net: 45.6, total_vat: 2.28, total_gross: 47.88 })
+    const email = customerConfirmationEmail(priced, undefined, 20)
+    const text = email.text.replace(/\u00a0/g, ' ')
+    expect(text).toContain('1. Cvikla [80000219] – 12 ks × 1,90 € = 22,80 €')
+    expect(text).toContain('Spolu s DPH: 47,88 €')
+    expect(text).toContain('poplatok 20,00 €')
+    expect(internalOrderEmail(priced).html.replace(/\u00a0/g, ' ')).toContain('47,88 €')
+  })
+
+  it('leaves orders without prices unchanged', () => {
+    expect(payload.pricing).toBeUndefined()
+    expect(customerConfirmationEmail(payload).text).not.toContain('DPH')
+  })
+})

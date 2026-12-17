@@ -130,6 +130,23 @@ const emailList = z
   )
   .transform((list) => [...new Set(list)].join(", "));
 
+/** Suma v € – akceptuje „1,90“ aj „1.90“. */
+const euro = (max: number) =>
+  z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? NaN : Number(v.replace(/\s/g, "").replace(",", "."))))
+    .pipe(
+      z
+        .number({ message: "Zadajte sumu, napr. 1,90." })
+        .min(0, "Suma nemôže byť záporná.")
+        .max(max, `Najviac ${max} €.`)
+        .refine((n) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6, "Najviac 2 desatinné miesta."),
+    )
+
+/** Cena produktu bez DPH; prázdne = produkt bez ceny. */
+export const priceSchema = z.union([z.literal("").transform(() => null), euro(1000)])
+
 export const settingsSchema = z.object({
   order_email: emailList,
   registration_notify_email: emailList,
@@ -144,6 +161,12 @@ export const settingsSchema = z.object({
     .int()
     .min(0, "Minimálne 0.")
     .max(10080, "Najviac 7 dní (10080 min)."),
+  vat_rate: z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? NaN : Number(v.replace(",", "."))))
+    .pipe(z.number({ message: "Zadajte číslo." }).min(0, "Minimálne 0.").max(100, "Najviac 100.")),
+  crate_fee: euro(1000),
 });
 
 /** Prvá chybová hláška pre každé pole – na zobrazenie pri formulári. */

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { LegalPage } from '@/components/LegalPage'
+import { formatEur } from '@/lib/pricing'
 import { COMPANY, getSettings } from '@/lib/settings'
 
 export const metadata: Metadata = { title: 'Obchodné podmienky' }
@@ -80,7 +81,8 @@ export default async function TermsPage() {
       <h2>6. Cena a platobné podmienky</h2>
       <ol>
         <li>
-          Ceny tovaru sa riadia platným cenníkom predávajúceho alebo zmluvou s odberateľom. Portál ceny nezobrazuje.
+          Ceny tovaru sú uvedené v portáli po prihlásení schváleného odberateľa, bez DPH a s DPH v zákonnej sadzbe. Pre
+          objednávku platia ceny v čase jej odoslania. Ak má odberateľ s predávajúcim dohodnuté iné ceny, majú prednosť.
         </li>
         <li>Tovar predávajúci fakturuje spôsobom a so splatnosťou podľa dohody s odberateľom.</li>
       </ol>
@@ -91,7 +93,10 @@ export default async function TermsPage() {
           Objednaný tovar predávajúci doručí na zvolenú dodaciu adresu pri najbližšej dodávke pramenitej vody AQUA PRO.
         </li>
         <li>Nebezpečenstvo škody na tovare a vlastnícke právo prechádzajú na odberateľa prevzatím tovaru.</li>
-        <li>Vratné obaly (najmä prepravky) zostávajú vo vlastníctve predávajúceho, ak nie je dohodnuté inak.</li>
+        <li>
+          Prepravky sú vratné a zostávajú vo vlastníctve predávajúceho. V prípade straty alebo poškodenia prepravky bude
+          odberateľovi účtovaný poplatok {formatEur(settings.crate_fee)} za kus.
+        </li>
       </ol>
 
       <h2>8. Kvalita, skladovanie a reklamácie</h2>

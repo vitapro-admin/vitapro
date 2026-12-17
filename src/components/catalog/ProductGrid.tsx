@@ -2,22 +2,27 @@
 
 import Image from 'next/image'
 import { useCart } from '@/components/cart/CartProvider'
+import { formatEur, withVat } from '@/lib/pricing'
 import { productPhoto } from '@/lib/productPhotos'
 import type { Product } from '@/lib/types'
 
-export function ProductGrid({ products, crateSize }: { products: Product[]; crateSize: number }) {
+/** Ceny posiela server len schválenému klientovi; inak undefined a ceny sa nezobrazia. */
+export type GridPricing = { prices: Record<string, number>; vatRate: number }
+
+export function ProductGrid({ products, crateSize, pricing }: { products: Product[]; crateSize: number; pricing?: GridPricing }) {
   return (
     <ul className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
       {products.map((p, i) => (
         <li key={p.id}>
-          <ProductCard product={p} crateSize={crateSize} priority={i < 3} />
+          <ProductCard product={p} crateSize={crateSize} priority={i < 3} pricing={pricing} />
         </li>
       ))}
     </ul>
   )
 }
 
-function ProductCard({ product: p, crateSize, priority }: { product: Product; crateSize: number; priority: boolean }) {
+function ProductCard({ product: p, crateSize, priority, pricing }: { product: Product; crateSize: number; priority: boolean; pricing?: GridPricing }) {
+  const price = pricing?.prices[p.id]
   const unavailable = p.status !== 'active'
   const photo = productPhoto(p)
   const dim = unavailable ? 'opacity-40 grayscale' : ''
@@ -83,6 +88,12 @@ function ProductCard({ product: p, crateSize, priority }: { product: Product; cr
       </details>
 
       <div className="mt-auto pt-5">
+        {price !== undefined && pricing && (
+          <p className="mb-3 text-sm">
+            <span className="text-lg font-medium tabular-nums">{formatEur(price)}</span>
+            <span className="text-ink-mute"> / ks bez DPH · {formatEur(withVat(price, pricing.vatRate))} s DPH</span>
+          </p>
+        )}
         <QuantityControl product={p} crateSize={crateSize} disabled={unavailable} />
       </div>
     </article>

@@ -1,6 +1,7 @@
 import type { OrderPayload } from '@/lib/orders/orderPayload'
 import type { OrderDeliveryAddress } from '@/lib/types'
 import { cratesLabel } from '@/lib/crates'
+import { formatEur, formatRate } from '@/lib/pricing'
 import { siteUrl } from '@/lib/site'
 
 export type EmailContent = { subject: string; html: string; text: string }
@@ -130,24 +131,49 @@ function facts(rows: [string, string][]): string {
 }
 
 function itemsTableHtml(p: OrderPayload, withSku = false): string {
+  const priced = Boolean(p.pricing)
+  const cell = `padding:12px 0;border-bottom:1px solid ${C.line};text-align:right;white-space:nowrap;font-size:15px;color:${C.ink}`
   const rows = p.items
     .map(
       (i) => `<tr>
 <td style="padding:12px 0;border-bottom:1px solid ${C.line};font-family:${SERIF};font-size:17px;color:${C.ink}">${escapeHtml(i.name)}${
         withSku ? `<br><span style="font-family:${SANS};font-size:12px;color:${C.mute}">${escapeHtml(i.sku)}</span>` : ''
+      }${
+        priced && i.unit_price_net != null
+          ? `<br><span style="font-family:${SANS};font-size:12px;color:${C.mute}">${formatEur(i.unit_price_net)} / ks bez DPH</span>`
+          : ''
       }</td>
-<td style="padding:12px 0;border-bottom:1px solid ${C.line};text-align:right;white-space:nowrap;font-size:15px;color:${C.ink}">${i.quantity}&nbsp;ks</td></tr>`,
+<td style="${cell}">${i.quantity}&nbsp;ks</td>${priced && i.line_net != null ? `<td style="${cell};padding-left:16px">${formatEur(i.line_net)}</td>` : ''}</tr>`,
     )
     .join('')
+  const span = priced ? ' colspan="2"' : ''
+  const totalRow = (label: string, value: string, strong = false) =>
+    `<tr><td style="padding:${strong ? '8px' : '4px'} 0 0;font-size:14px;${strong ? `font-weight:600;color:${C.ink}` : `color:${C.soft}`}">${label}</td>
+<td${span} style="padding:${strong ? '8px' : '4px'} 0 0;text-align:right;white-space:nowrap;font-size:14px;${strong ? `font-weight:600;color:${C.ink}` : `color:${C.soft}`}">${value}</td></tr>`
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid ${C.ink}">
 ${rows}
 <tr><td style="padding:14px 0 0;font-size:14px;font-weight:600;color:${C.ink}">Spolu</td>
-<td style="padding:14px 0 0;text-align:right;white-space:nowrap;font-size:14px;font-weight:600;color:${C.ink}">${p.totals.units}&nbsp;ks · ${cratesLabel(p.totals.crates)}</td></tr>
+<td${span} style="padding:14px 0 0;text-align:right;white-space:nowrap;font-size:14px;font-weight:600;color:${C.ink}">${p.totals.units}&nbsp;ks · ${cratesLabel(p.totals.crates)}</td></tr>
+${
+  p.pricing
+    ? totalRow('Spolu bez DPH', formatEur(p.pricing.total_net)) +
+      totalRow(`DPH ${formatRate(p.pricing.vat_rate)}`, formatEur(p.pricing.total_vat)) +
+      totalRow('Spolu s DPH', formatEur(p.pricing.total_gross), true)
+    : ''
+}
 </table>`
 }
 
 function itemsText(p: OrderPayload): string {
-  return p.items.map((i) => `  ${i.line}. ${i.name} [${i.sku}] – ${i.quantity} ks`).join('\n')
+  const lines = p.items.map(
+    (i) => `  ${i.line}. ${i.name} [${i.sku}] – ${i.quantity} ks${i.line_net != null && i.unit_price_net != null ? ` × ${formatEur(i.unit_price_net)} = ${formatEur(i.line_net)}` : ''}`,
+  )
+  return lines.join('\n')
+}
+
+function pricingText(p: OrderPayload): string {
+  if (!p.pricing) return ''
+  return `\nSpolu bez DPH: ${formatEur(p.pricing.total_net)}\nDPH ${formatRate(p.pricing.vat_rate)}: ${formatEur(p.pricing.total_vat)}\nSpolu s DPH: ${formatEur(p.pricing.total_gross)}`
 }
 
 // ---------------------------------------------------------------------------
@@ -177,7 +203,9 @@ function dateLabel(p: OrderPayload): string {
   return p.standing ? 'Prvá dodávka' : 'Požadovaný termín'
 }
 
-export function customerConfirmationEmail(p: OrderPayload, cancel?: CancelLink): EmailContent {
+/** crateFee: poplatok za stratenú/poškodenú vratnú prepravku (z Nastavení). */
+export function customerConfirmationEmail(p: OrderPayload, cancel?: CancelLink, crateFee?: number): EmailContent {
+  const crateNote = crateFee != null ? `Prepravka je vratná. V prípade straty alebo poškodenia bude účtovaný poplatok ${formatEur(crateFee)}.` : ''
   const subject = p.standing
     ? `${p.standing.replaces_order_number ? 'Zmena pravidelnej dodávky' : 'Pravidelná dodávka'} ${p.order_number} – VITAPRO`
     : `Prijali sme vašu objednávku ${p.order_number} – VITAPRO`
@@ -196,6 +224,7 @@ export function customerConfirmationEmail(p: OrderPayload, cancel?: CancelLink):
 ${p.standing ? note(`<strong>${escapeHtml(standingLine(p))}</strong><br><span style="color:${C.soft}">Dodávky budú chodiť automaticky, nemusíte nič objednávať. Zmeniť alebo ukončiť ich môžete v Môj účet.</span>`, 'brand') : ''}
 ${sectionTitle('Objednané šťavy')}
 ${itemsTableHtml(p)}
+${crateNote ? `<p style="margin:12px 0 0;font-size:12px;color:${C.mute}">${escapeHtml(crateNote)}</p>` : ''}
 ${sectionTitle('Doručenie')}
 ${facts([
   deliveryWhen(p),
@@ -212,7 +241,7 @@ ${cancel ? cancelBlockHtml(cancel) : ''}`,
 ${p.standing ? `\n${standingLine(p)}\nDodávky budú chodiť automaticky. Zmeniť alebo ukončiť ich môžete v Môj účet.\n` : ''}
 Položky:
 ${itemsText(p)}
-Spolu: ${p.totals.units} ks (${cratesLabel(p.totals.crates)})
+Spolu: ${p.totals.units} ks (${cratesLabel(p.totals.crates)})${pricingText(p)}${crateNote ? `\n${crateNote}` : ''}
 
 Dodacia adresa:
 ${delivery.join('\n')}
@@ -282,7 +311,7 @@ ${customerRows.map(([k, v]) => `${k}: ${v}`).join('\n')}
 
 POLOŽKY
 ${itemsText(p)}
-SPOLU: ${p.totals.units} ks (${cratesLabel(p.totals.crates)} po ${p.totals.crate_size} ks)${
+SPOLU: ${p.totals.units} ks (${cratesLabel(p.totals.crates)} po ${p.totals.crate_size} ks)${pricingText(p)}${
     p.packaging ? `\nPREPRAVKY: ${p.packaging.name} [${p.packaging.sku}] – ${p.packaging.quantity} ks` : ''
   }
 

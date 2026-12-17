@@ -13,12 +13,28 @@ export const DEFAULT_SETTINGS: Settings = {
   cancel_window_minutes: 120,
   crate_sku: '80000225',
   crate_erp_name: 'VITAPRO prepravka na 12 ks',
+  vat_rate: 5,
+  crate_fee: 20,
+}
+
+/** Ceny bez DPH podľa product_id. Volať LEN pre schváleného klienta alebo admina. */
+export async function getProductPrices(): Promise<Record<string, number>> {
+  if (!isSupabaseConfigured()) return {}
+  const { data, error } = await createServiceClient().from('product_prices').select('product_id, price_net')
+  if (error) {
+    // Pred spustením migrácie 0006 tabuľka neexistuje – web ide ďalej bez cien.
+    console.error('[prices]', error.message)
+    return {}
+  }
+  return Object.fromEntries((data ?? []).map((r) => [r.product_id as string, Number(r.price_net)]))
 }
 
 export async function getSettings(): Promise<Settings> {
   if (!isSupabaseConfigured()) return DEFAULT_SETTINGS
   const { data } = await createServiceClient().from('settings').select('*').eq('id', 1).maybeSingle<Settings>()
-  return { ...DEFAULT_SETTINGS, ...(data ?? {}) }
+  const merged = { ...DEFAULT_SETTINGS, ...(data ?? {}) }
+  // numeric stĺpce môžu prísť ako text
+  return { ...merged, vat_rate: Number(merged.vat_rate), crate_fee: Number(merged.crate_fee) }
 }
 
 export const COMPANY = {

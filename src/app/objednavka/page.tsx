@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { PageShell } from '@/components/PageShell'
 import { canOrder, requireViewer } from '@/lib/auth'
 import { getVisibleProducts } from '@/lib/catalog/getProducts'
-import { getSettings } from '@/lib/settings'
+import { getProductPrices, getSettings } from '@/lib/settings'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { Address, OrderRow } from '@/lib/types'
 import { CheckoutForm, type ActiveStanding } from './CheckoutForm'
@@ -23,9 +23,10 @@ export default async function CheckoutPage() {
     )
   }
 
-  const [products, settings, { data: addresses }, { data: standing }] = await Promise.all([
+  const [products, settings, prices, { data: addresses }, { data: standing }] = await Promise.all([
     getVisibleProducts(),
     getSettings(),
+    getProductPrices(),
     createServiceClient()
       .from('addresses')
       .select('*')
@@ -50,7 +51,13 @@ export default async function CheckoutPage() {
 
   return (
     <PageShell eyebrow="Objednávka" title="Dokončenie objednávky" width="wide">
-      <CheckoutForm products={products} addresses={(addresses ?? []) as Address[]} crateSize={settings.crate_size} activeStanding={activeStanding} />
+      <CheckoutForm
+        products={products}
+        addresses={(addresses ?? []) as Address[]}
+        crateSize={settings.crate_size}
+        activeStanding={activeStanding}
+        pricing={{ prices, vatRate: settings.vat_rate, crateFee: settings.crate_fee }}
+      />
     </PageShell>
   )
 }

@@ -3,6 +3,7 @@ import { ConfirmButton } from '@/components/form/ConfirmButton'
 import { FormNotice } from '@/components/form/Field'
 import { requireViewer } from '@/lib/auth'
 import { cratesLabel } from '@/lib/crates'
+import { formatEur } from '@/lib/pricing'
 import { formatDateSk, formatDateTimeSk } from '@/lib/email/templates'
 import { createServiceClient } from '@/lib/supabase/server'
 import { ORDER_STATUS_LABEL, RECURRENCE_LABEL, isActiveStanding, PROFILE_STATUS_LABEL, type Address, type OrderItemRow, type OrderRow } from '@/lib/types'
@@ -118,6 +119,7 @@ export default async function AccountPage({ searchParams }: PageProps<'/ucet'>) 
                       <span className="text-sm text-ink-soft">{formatDateTimeSk(o.created_at)}</span>
                       <span className="text-sm">
                         {o.total_units} ks · {cratesLabel(o.crates)}
+                        {o.total_gross != null && ` · ${formatEur(Number(o.total_gross))} s DPH`}
                       </span>
                       <span className="flex gap-2">
                         {o.recurrence && (

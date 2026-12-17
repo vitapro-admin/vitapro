@@ -10,7 +10,7 @@ import { resendOrderEmails } from '@/lib/orders/placeOrder'
 import { siteUrl } from '@/lib/site'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { OrderStatus, ProductStatus, ProfileStatus } from '@/lib/types'
-import { fieldErrors, productSchema, settingsSchema } from '@/lib/validation'
+import { fieldErrors, priceSchema, productSchema, settingsSchema } from '@/lib/validation'
 
 export type AdminFormState = { error?: string; fields?: Record<string, string>; ok?: boolean; message?: string }
 
@@ -86,6 +86,8 @@ export async function saveProductAction(_prev: AdminFormState, formData: FormDat
     await requireAdmin()
     const parsed = productSchema.safeParse(Object.fromEntries(formData))
     if (!parsed.success) return { fields: fieldErrors(parsed.error) }
+    const price = priceSchema.safeParse(String(formData.get('price_net') ?? ''))
+    if (!price.success) return { fields: { price_net: price.error.issues[0].message } }
     const db = createServiceClient()
     const id = String(formData.get('id') ?? '')
 
@@ -98,6 +100,13 @@ export async function saveProductAction(_prev: AdminFormState, formData: FormDat
       if (error) return dbError(error)
       savedId = data.id
     }
+
+    // Cena v samostatnej tabuľke (nie je verejná); prázdne pole cenu odstráni.
+    const { error: priceError } =
+      price.data === null
+        ? await db.from('product_prices').delete().eq('product_id', savedId)
+        : await db.from('product_prices').upsert({ product_id: savedId, price_net: price.data, updated_at: new Date().toISOString() })
+    if (priceError) throw priceError
 
     const images: Record<string, string | null> = {}
     for (const kind of ['illustration', 'photo'] as const) {
